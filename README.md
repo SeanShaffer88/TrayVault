@@ -156,6 +156,10 @@ cargo run
 
 Or run the release binary directly. Use `--minimized` to start without showing the main window (tray only).
 
+### Self-install (no setup file)
+
+Running `trayvault.exe` installs by default — no setup package needed: it copies itself to `%LOCALAPPDATA%\Programs\TrayVault\trayvault.exe`, creates a `TrayVault.lnk` shortcut on the Desktop, launches the installed copy, and exits. The installed copy detects its location and runs the app normally; `--install` forces an install/refresh even from the installed location. (Note: `cargo run` during development also self-installs.)
+
 Settings live in `%LOCALAPPDATA%\TrayVault\config.toml`. History and image blobs are stored in the same folder. The app remembers the main window’s size and position across restarts (saved automatically when you move, resize, or quit).
 
 ## Documentation

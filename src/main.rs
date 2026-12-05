@@ -66,9 +66,6 @@ fn main() {
 fn run() -> Result<()> {
     let minimized = parse_minimized_flag();
 
-    // Per-monitor DPI awareness must be set before the first window is created.
-    win32::window::set_per_monitor_dpi_aware();
-
     log::info(&format!(
         "TrayVault {} starting (pid {}, thread {})",
         env!("CARGO_PKG_VERSION"),
@@ -292,7 +289,8 @@ fn wire_callbacks(window: &mut win32::window::Window, hwnd: win32::ffi::HWND, ct
             // SAFETY: `tray_ptr` valid for the message-loop lifetime in `run`.
             let tray_ref = unsafe { &*ctx_tray.tray_ptr };
             let pause = ctx_tray.app.borrow().pause_capture;
-            if let Some(action) = tray_ref.handle_callback(wparam, lparam, pause) {
+            let show_in_taskbar = ctx_tray.app.borrow().config.show_in_taskbar;
+            if let Some(action) = tray_ref.handle_callback(wparam, lparam, pause, show_in_taskbar) {
                 apply_tray_action(action, hwnd, &ctx_tray);
             }
         })),
@@ -375,6 +373,22 @@ fn apply_tray_action(action: TrayMenuAction, hwnd: win32::ffi::HWND, ctx: &TrayC
             let config = ctx.app.borrow().config.clone();
             ctx.ui.borrow_mut().open_settings(&config);
             request_window_repaint(hwnd);
+        }
+        TrayMenuAction::ToggleTaskbar => {
+            let new_value = !ctx.app.borrow().config.show_in_taskbar;
+            match ctx
+                .app
+                .borrow_mut()
+                .set_config_bool(|c| &mut c.show_in_taskbar, new_value)
+            {
+                Ok(()) => {
+                    if win32::window::is_window_visible(hwnd) {
+                        win32::window::set_taskbar_button_visible(hwnd, new_value);
+                    }
+                    log::info(&format!("show_in_taskbar set to {new_value} via tray menu"));
+                }
+                Err(err) => log::warn(&format!("show_in_taskbar toggle failed: {err}")),
+            }
         }
         TrayMenuAction::Quit => {
             // SAFETY: `tray_ptr` valid for the message-loop lifetime in `run`.

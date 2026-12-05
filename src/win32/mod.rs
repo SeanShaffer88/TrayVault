@@ -12,6 +12,7 @@ pub mod ffi;
 pub mod gdi;
 pub mod glyph_raster;
 pub mod hotkey;
+pub mod installer;
 pub mod shell;
 pub mod tray;
 pub mod wic;

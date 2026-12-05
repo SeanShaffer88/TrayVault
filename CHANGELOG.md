@@ -9,7 +9,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - **Copy as plain text** — right-click a rich-text history entry and choose *Copy as plain text* to place only `CF_UNICODETEXT` on the clipboard, without the HTML formatting
-- **Per-monitor DPI awareness (HiDPI)** — the app now runs per-monitor DPI aware v2 (`SetProcessDpiAwarenessContext`), handles `WM_DPICHANGED` so the window keeps its size when moving between monitors, and renders the UI in logical pixels upscaled to the physical display resolution; saved window sizes stay DPI-independent
 
 _Planned for 0.2.0: winget manifest and remaining polish. See [roadmap.md](roadmap.md)._
 

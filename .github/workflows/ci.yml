@@ -45,3 +45,19 @@ jobs:
 
       - name: cargo test
         run: cargo test
+
+      - name: Smoke test self-install (installer + desktop shortcut)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $exe = "target\debug\trayvault.exe"
+          & $exe --install
+          if ($LASTEXITCODE -ne 0) { throw "installer exited with code $LASTEXITCODE" }
+          $installed = "$env:LOCALAPPDATA\Programs\TrayVault\trayvault.exe"
+          $shortcut = "$env:USERPROFILE\Desktop\TrayVault.lnk"
+          if (-not (Test-Path $installed)) { throw "installed exe missing: $installed" }
+          if (-not (Test-Path $shortcut)) { throw "desktop shortcut missing: $shortcut" }
+          Write-Host "smoke test OK: $installed and $shortcut exist"
+          taskkill /IM trayvault.exe /F 2>$null
+          Remove-Item $installed -Force -ErrorAction SilentlyContinue
+          Remove-Item $shortcut -Force -ErrorAction SilentlyContinue
