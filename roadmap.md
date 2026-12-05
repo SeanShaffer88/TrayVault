@@ -31,7 +31,7 @@ Theme: **distribution and display polish** — no feature explosion.
 | 42 | Tiered thumbnail quality while scrolling | Deferred (rolled back: smaller thumbs while scrolling hurt UX; revisit same-size / lower-res) |
 | 45 | Tag and ship **v0.1.1** (perf + WIC blobs patch) | Done (0.1.1) |
 | 46 | **winget** manifest (`microsoft/winget-pkgs`) | Pending |
-| 47 | HiDPI / per-monitor DPI awareness | Pending |
+| 47 | HiDPI / per-monitor DPI awareness | Done (unreleased) |
 | 48 | Copy as plain text (context menu) | Done (unreleased) |
 
 Also under consideration for 0.2.0:

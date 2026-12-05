@@ -22,7 +22,7 @@
 | **Priority** | high |
 | **Complexity** | ~8 |
 | **Depends on** | Tasks 2 (window), 7 (UI render stack) |
-| **Status** | pending |
+| **Status** | done (unreleased) |
 
 ### Description
 

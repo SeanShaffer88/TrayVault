@@ -66,6 +66,9 @@ fn main() {
 fn run() -> Result<()> {
     let minimized = parse_minimized_flag();
 
+    // Per-monitor DPI awareness must be set before the first window is created.
+    win32::window::set_per_monitor_dpi_aware();
+
     log::info(&format!(
         "TrayVault {} starting (pid {}, thread {})",
         env!("CARGO_PKG_VERSION"),
@@ -224,6 +227,7 @@ fn wire_callbacks(window: &mut win32::window::Window, hwnd: win32::ffi::HWND, ct
             if w == 0 || h == 0 {
                 return;
             }
+            ui_ref.dpi_scale = win32::window::dpi_scale_for(hwnd);
             let needed = win32::gdi::GdiBuffer::required_bytes(gdi.width(), gdi.height());
             ui::render::render_app(&app_ref, &mut ui_ref, (w, h), &mut gdi.bits_mut()[..needed]);
             let now = ui::scroll_bar::tick_now();
@@ -253,6 +257,7 @@ fn wire_callbacks(window: &mut win32::window::Window, hwnd: win32::ffi::HWND, ct
             let mut app_mut = app_input.borrow_mut();
             let mut ui_mut = ui_input.borrow_mut();
             let mut mon = monitor_input.borrow_mut();
+            ui_mut.dpi_scale = win32::window::dpi_scale_for(hwnd);
             let viewport = Viewport {
                 hwnd,
                 width,
