@@ -407,7 +407,7 @@ Semantic versioning `MAJOR.MINOR.PATCH`; pre-1.0 uses `0.MINOR.PATCH`. `CHANGELO
 ## Open Questions / Decisions Deferred
 
 1. ~~**Window positioning:**~~ **Resolved:** remember last client size and screen position in `config.toml`; restore on startup; save on `WM_EXITSIZEMOVE` and quit. See `docs/technical/config.md` (Window placement).
-2. **HiDPI:** per-monitor DPI awareness (`SetProcessDpiAwarenessContext`) and scaling of the tiny-skia render target. Decide the DPI strategy before the UI milestone hardens.
+2. ~~**HiDPI:**~~ **Resolved (Task 47):** per-monitor DPI awareness v2 (`SetProcessDpiAwarenessContext` at startup, `WM_DPICHANGED` handling). The UI lays out in logical 96-DPI pixels; the finished frame is upscaled to the physical client buffer. Config window sizes are logical units. See `docs/technical/window-gdi.md` (DPI awareness).
 3. ~~**Thumbnail downscaling quality:**~~ **Resolved:** bilinear filtering via `scale_bilinear_rgba` in `pixmap.rs` for history thumbnails (`thumb_cache.rs`) and preview modal (`preview.rs`). Same output dimensions and cache keys as before; `scale_nearest_rgba` retained for tests only. See `docs/technical/pixmap-rasterizer.md`.
 4. **Metadata format:** line-oriented text (chosen for v0.1, debuggable) vs. a compact binary format later if profiling shows rewrite cost matters at the 500-entry cap.
 5. **crates.io publish / `cargo install`:** deferred; revisit after v0.1.

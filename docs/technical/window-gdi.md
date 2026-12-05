@@ -20,6 +20,7 @@ Task 2 modules: `src/win32/window.rs` and `src/win32/gdi.rs`.
 | `WM_COMMAND` | Tray context-menu selections and other command ids |
 | `WM_CLOSE` | Hide to tray via `on_close` hook (does not destroy) |
 | `WM_SIZE` | Recreate DIB section; fill dark BGRA; during the modal loop, blit immediately via `GetDC` so the newly exposed strip is never white (no frame repaint) |
+| `WM_DPICHANGED` | Adopt the OS-suggested window rect (`SetWindowPos`, keeps the logical size across monitors), track the new DPI in `Window::dpi`, repaint; the following `WM_SIZE` resizes the DIB buffer |
 | `WM_ENTERSIZEMOVE` / `WM_EXITSIZEMOVE` | Track modal move/resize; refresh DWM attrs; on exit, `on_geometry_changed` persists placement to `config.toml`, then a plain `InvalidateRect` (one clean `WM_PAINT`) |
 | `WM_MOVE` | No-op — a move changes no pixels (DWM relocates the surface); painting/repainting the frame here flashes a white edge while dragging |
 | `WM_NCCALCSIZE` | Return `0` leaving `rgrc[0]` (the proposed new window rect) unmodified, so the whole window rect is client area — no non-client frame |
@@ -132,3 +133,12 @@ Task Manager still lists the process as `TrayVault` (often under Background proc
 ## Bootstrap (`main.rs`)
 
 `run()` creates the window, shows it, and blocks in `run_message_loop` until the user closes the window.
+
+## DPI awareness (Task 47)
+
+TrayVault is **per-monitor DPI aware v2**: `set_per_monitor_dpi_aware()` calls `SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)` at startup (before window creation), falling back to `SetProcessDPIAware()` on older systems. With PMv2 the window renders at native resolution — Windows never bitmap-scales the app.
+
+- The UI lays out in **logical (96-DPI) pixels**. `Window::scale()` is `GetDpiForWindow(hwnd) / 96`; `window.rs` converts physical client coordinates to logical before forwarding input events, so all hit-testing stays in logical space.
+- `render_app` renders into a logical-resolution pixmap and upscales to the physical client buffer with `scale_bilinear_rgba` (`present_scaled` in `render.rs`); the GDI `StretchDIBits` present stays 1:1.
+- `WM_DPICHANGED` applies the suggested window rect, so moving between monitors with different scale factors keeps the window's on-screen size. Config `window_client_w/h` are logical units: scaled to physical at window creation, converted back to logical in `capture_geometry_into_config`.
+- Layout caches (list layout, thumbnail width bucket) are keyed on logical width, so they invalidate automatically when the logical size changes on a DPI change.

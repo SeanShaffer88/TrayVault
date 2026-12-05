@@ -21,23 +21,24 @@ use crate::win32::{ffi, last_error, wide};
 use ffi::{
     AdjustWindowRectEx, BringWindowToTop, CreateSolidBrush, CreateWindowExW, DefWindowProcW,
     DestroyWindow, DispatchMessageW, DwmExtendFrameIntoClientArea, DwmSetWindowAttribute,
-    GetClientRect, GetKeyState, GetMessageW, GetSystemMetrics, GetWindowLongPtrW, GetWindowRect,
-    InvalidateRect, IsIconic, IsWindowVisible, KillTimer, LoadCursorW, PostQuitMessage,
-    RegisterClassW, ScreenToClient, SetFocus, SetForegroundWindow, SetTimer, SetWindowLongPtrW,
-    SetWindowPos, ShowWindow, TranslateMessage, CW_USEDEFAULT, DWMNCRP_DISABLED,
-    DWMWA_BORDER_COLOR, DWMWA_NCRENDERING_POLICY, DWMWA_USE_IMMERSIVE_DARK_MODE,
+    GetClientRect, GetDpiForWindow, GetKeyState, GetMessageW, GetSystemMetrics, GetWindowLongPtrW,
+    GetWindowRect, InvalidateRect, IsIconic, IsWindowVisible, KillTimer, LoadCursorW,
+    PostQuitMessage, RegisterClassW, ScreenToClient, SetFocus, SetForegroundWindow,
+    SetProcessDPIAware, SetProcessDpiAwarenessContext, SetTimer, SetWindowLongPtrW, SetWindowPos,
+    ShowWindow, TranslateMessage, CW_USEDEFAULT, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
+    DWMNCRP_DISABLED, DWMWA_BORDER_COLOR, DWMWA_NCRENDERING_POLICY, DWMWA_USE_IMMERSIVE_DARK_MODE,
     DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND, DWM_BORDER_DARK_GRAY, GWL_EXSTYLE,
     GWL_STYLE, HDC, HINSTANCE, HTBOTTOM, HTBOTTOMLEFT, HTBOTTOMRIGHT, HTCAPTION, HTCLIENT, HTLEFT,
     HTRIGHT, HTTOP, HTTOPLEFT, HTTOPRIGHT, HWND, IDC_ARROW, LPARAM, LRESULT, MARGINS, MSG, POINT,
     RECT, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
     SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE, SW_SHOW, UINT,
-    VK_SHIFT, WM_ACTIVATE, WM_APP, WM_CAPTURECHANGED, WM_CHAR, WM_CLIPBOARDUPDATE, WM_CLOSE,
-    WM_COMMAND, WM_DESTROY, WM_ENTERSIZEMOVE, WM_ERASEBKGND, WM_EXITSIZEMOVE, WM_GETICON,
-    WM_HOTKEY, WM_KEYDOWN, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE,
-    WM_MOUSEWHEEL, WM_MOVE, WM_NCACTIVATE, WM_NCCALCSIZE, WM_NCHITTEST, WM_NCLBUTTONDOWN,
-    WM_NCLBUTTONUP, WM_PAINT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SIZE, WM_TIMER, WNDCLASSW, WPARAM,
-    WS_BORDERLESS, WS_CAPTION, WS_EX_TOOLWINDOW, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_SYSMENU,
-    WS_THICKFRAME,
+    USER_DEFAULT_SCREEN_DPI, VK_SHIFT, WM_ACTIVATE, WM_APP, WM_CAPTURECHANGED, WM_CHAR,
+    WM_CLIPBOARDUPDATE, WM_CLOSE, WM_COMMAND, WM_DESTROY, WM_DPICHANGED, WM_ENTERSIZEMOVE,
+    WM_ERASEBKGND, WM_EXITSIZEMOVE, WM_GETICON, WM_HOTKEY, WM_KEYDOWN, WM_LBUTTONDBLCLK,
+    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_MOVE, WM_NCACTIVATE,
+    WM_NCCALCSIZE, WM_NCHITTEST, WM_NCLBUTTONDOWN, WM_NCLBUTTONUP, WM_PAINT, WM_RBUTTONDOWN,
+    WM_RBUTTONUP, WM_SIZE, WM_TIMER, WNDCLASSW, WPARAM, WS_BORDERLESS, WS_CAPTION,
+    WS_EX_TOOLWINDOW, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_SYSMENU, WS_THICKFRAME,
 };
 
 // ---------------------------------------------------------------------------
@@ -128,6 +129,8 @@ pub struct Window {
     pending_capture_lost: Cell<bool>,
     /// Application icon set via `WM_SETICON` (small + large). Destroyed on drop.
     icon: ffi::HICON,
+    /// Per-monitor DPI of the window's current monitor (updated on `WM_DPICHANGED`).
+    dpi: Cell<u32>,
 }
 
 impl Window {
@@ -200,7 +203,38 @@ impl Window {
             in_size_move: Cell::new(false),
             pending_capture_lost: Cell::new(false),
             icon,
+            dpi: Cell::new(USER_DEFAULT_SCREEN_DPI),
         };
+
+        // SAFETY: `hwnd` is valid.
+        window
+            .dpi
+            .set(unsafe { GetDpiForWindow(hwnd) }.max(USER_DEFAULT_SCREEN_DPI));
+        let scale = window.scale();
+        if scale > 1.0 + f32::EPSILON {
+            // Config window sizes are logical (96-DPI) units; grow the physical window
+            // so it keeps the same on-screen size on scaled displays.
+            let phys_w = (client_w as f32 * scale).round().max(1.0) as i32;
+            let phys_h = (client_h as f32 * scale).round().max(1.0) as i32;
+            let (scaled_win_w, scaled_win_h) =
+                client_to_window_size(phys_w, phys_h, style, ex_style);
+            // SAFETY: resize in place, keeping the (already clamped) position.
+            unsafe {
+                let _ = SetWindowPos(
+                    hwnd,
+                    0,
+                    0,
+                    0,
+                    scaled_win_w,
+                    scaled_win_h,
+                    SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE,
+                );
+            }
+            log::info(&format!(
+                "scaled initial window to {phys_w}x{phys_h} physical px (dpi={}, scale={scale:.2})",
+                window.dpi.get()
+            ));
+        }
 
         window.gdi.resize_to_client(hwnd)?;
 
@@ -210,6 +244,32 @@ impl Window {
 
     pub fn hwnd(&self) -> HWND {
         self.hwnd
+    }
+
+    /// Per-monitor DPI of the window's current monitor (96 = 100% scaling).
+    pub fn dpi(&self) -> u32 {
+        self.dpi.get()
+    }
+
+    /// UI scale factor (`dpi / 96`); the UI lays out in logical (96-DPI) pixels.
+    pub fn scale(&self) -> f32 {
+        self.dpi.get() as f32 / USER_DEFAULT_SCREEN_DPI as f32
+    }
+
+    /// Convert a physical client-space point to logical UI coordinates.
+    fn to_logical_pt(&self, x: i32, y: i32) -> (i32, i32) {
+        let s = self.scale();
+        ((x as f32 / s).round() as i32, (y as f32 / s).round() as i32)
+    }
+
+    fn logical_client_coords(&self, lparam: LPARAM) -> (i32, i32) {
+        let (x, y) = client_coords(lparam);
+        self.to_logical_pt(x, y)
+    }
+
+    /// Client size in logical UI pixels (what the UI layer hit-tests against).
+    fn logical_viewport(&self) -> (i32, i32) {
+        self.to_logical_pt(self.gdi.width(), self.gdi.height())
     }
 
     pub fn gdi(&self) -> &GdiBuffer {
@@ -310,6 +370,7 @@ impl Window {
             // band along the outer edge while dragging, so we do nothing here.
             WM_MOVE => 0,
             WM_SIZE => self.on_size(wparam, lparam),
+            WM_DPICHANGED => self.on_dpi_changed(wparam, lparam),
             WM_KEYDOWN => self.on_key_down(wparam),
             WM_CHAR => self.on_char(wparam),
             WM_CAPTURECHANGED => self.on_capture_changed(lparam),
@@ -479,27 +540,53 @@ impl Window {
         0
     }
 
+    /// `WM_DPICHANGED`: adopt the OS-suggested window rect (keeps the logical size across
+    /// monitors), track the new DPI, and repaint. The following `WM_SIZE` resizes the buffer.
+    fn on_dpi_changed(&mut self, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+        let new_dpi = loword(wparam as u32) as u32;
+        if new_dpi >= USER_DEFAULT_SCREEN_DPI {
+            self.dpi.set(new_dpi);
+        }
+        // SAFETY: `lParam` points to a `RECT` with the suggested new window rect (physical px).
+        let suggested = unsafe { *(lparam as *const RECT) };
+        let w = suggested.right - suggested.left;
+        let h = suggested.bottom - suggested.top;
+        if w > 0 && h > 0 {
+            // SAFETY: valid hwnd; applies the suggested rect.
+            unsafe {
+                let _ = SetWindowPos(
+                    self.hwnd,
+                    0,
+                    suggested.left,
+                    suggested.top,
+                    w,
+                    h,
+                    SWP_NOZORDER | SWP_NOACTIVATE,
+                );
+            }
+        }
+        log::info(&format!(
+            "WM_DPICHANGED: dpi={} scale={:.2}",
+            self.dpi.get(),
+            self.scale()
+        ));
+        self.request_repaint();
+        0
+    }
+
     fn on_key_down(&mut self, wparam: WPARAM) -> LRESULT {
+        let (vw, vh) = self.logical_viewport();
         if let Some(ref mut hook) = self.callbacks.on_input {
-            hook(
-                InputEvent::KeyDown(wparam as u32),
-                self.hwnd,
-                self.gdi.width(),
-                self.gdi.height(),
-            );
+            hook(InputEvent::KeyDown(wparam as u32), self.hwnd, vw, vh);
             self.request_repaint();
         }
         0
     }
 
     fn on_char(&mut self, wparam: WPARAM) -> LRESULT {
+        let (vw, vh) = self.logical_viewport();
         if let Some(ref mut hook) = self.callbacks.on_input {
-            hook(
-                InputEvent::Char(wparam as u32),
-                self.hwnd,
-                self.gdi.width(),
-                self.gdi.height(),
-            );
+            hook(InputEvent::Char(wparam as u32), self.hwnd, vw, vh);
             self.request_repaint();
         }
         0
@@ -517,93 +604,65 @@ impl Window {
         if !self.pending_capture_lost.replace(false) {
             return;
         }
+        let (vw, vh) = self.logical_viewport();
         if let Some(ref mut hook) = self.callbacks.on_input {
-            hook(
-                InputEvent::CaptureLost,
-                self.hwnd,
-                self.gdi.width(),
-                self.gdi.height(),
-            );
+            hook(InputEvent::CaptureLost, self.hwnd, vw, vh);
         }
     }
 
     fn on_mouse_move(&mut self, lparam: LPARAM) -> LRESULT {
-        let (x, y) = client_coords(lparam);
+        let (x, y) = self.logical_client_coords(lparam);
+        let (vw, vh) = self.logical_viewport();
         if let Some(ref mut hook) = self.callbacks.on_input {
-            hook(
-                InputEvent::MouseMove(x, y),
-                self.hwnd,
-                self.gdi.width(),
-                self.gdi.height(),
-            );
+            hook(InputEvent::MouseMove(x, y), self.hwnd, vw, vh);
         }
         0
     }
 
     fn on_lbutton_down(&mut self, lparam: LPARAM) -> LRESULT {
-        let (x, y) = client_coords(lparam);
+        let (x, y) = self.logical_client_coords(lparam);
+        let (vw, vh) = self.logical_viewport();
         if let Some(ref mut hook) = self.callbacks.on_input {
-            hook(
-                InputEvent::LButtonDown(x, y),
-                self.hwnd,
-                self.gdi.width(),
-                self.gdi.height(),
-            );
+            hook(InputEvent::LButtonDown(x, y), self.hwnd, vw, vh);
             self.request_repaint();
         }
         0
     }
 
     fn on_lbutton_up(&mut self, lparam: LPARAM) -> LRESULT {
-        let (x, y) = client_coords(lparam);
+        let (x, y) = self.logical_client_coords(lparam);
+        let (vw, vh) = self.logical_viewport();
         if let Some(ref mut hook) = self.callbacks.on_input {
-            hook(
-                InputEvent::LButtonUp(x, y),
-                self.hwnd,
-                self.gdi.width(),
-                self.gdi.height(),
-            );
+            hook(InputEvent::LButtonUp(x, y), self.hwnd, vw, vh);
             self.request_repaint();
         }
         0
     }
 
     fn on_lbutton_dblclk(&mut self, lparam: LPARAM) -> LRESULT {
-        let (x, y) = client_coords(lparam);
+        let (x, y) = self.logical_client_coords(lparam);
+        let (vw, vh) = self.logical_viewport();
         if let Some(ref mut hook) = self.callbacks.on_input {
-            hook(
-                InputEvent::LButtonDblClk(x, y),
-                self.hwnd,
-                self.gdi.width(),
-                self.gdi.height(),
-            );
+            hook(InputEvent::LButtonDblClk(x, y), self.hwnd, vw, vh);
             self.request_repaint();
         }
         0
     }
 
     fn on_rbutton_down(&mut self, lparam: LPARAM) -> LRESULT {
-        let (x, y) = client_coords(lparam);
+        let (x, y) = self.logical_client_coords(lparam);
+        let (vw, vh) = self.logical_viewport();
         if let Some(ref mut hook) = self.callbacks.on_input {
-            hook(
-                InputEvent::RButtonDown(x, y),
-                self.hwnd,
-                self.gdi.width(),
-                self.gdi.height(),
-            );
+            hook(InputEvent::RButtonDown(x, y), self.hwnd, vw, vh);
             self.request_repaint();
         }
         0
     }
 
     fn on_rbutton_up(&mut self) -> LRESULT {
+        let (vw, vh) = self.logical_viewport();
         if let Some(ref mut hook) = self.callbacks.on_input {
-            hook(
-                InputEvent::RButtonUp(0, 0),
-                self.hwnd,
-                self.gdi.width(),
-                self.gdi.height(),
-            );
+            hook(InputEvent::RButtonUp(0, 0), self.hwnd, vw, vh);
             self.request_repaint();
         }
         0
@@ -643,14 +702,11 @@ impl Window {
                 if dx * dx + dy * dy <= SEARCH_CLICK_SLOP * SEARCH_CLICK_SLOP
                     && self.search_input_hit_screen(pt)
                 {
-                    let (cx, cy) = self.screen_to_client(pt);
+                    let (cx, cy) = self
+                        .to_logical_pt(self.screen_to_client(pt).0, self.screen_to_client(pt).1);
+                    let (vw, vh) = self.logical_viewport();
                     if let Some(ref mut hook) = self.callbacks.on_input {
-                        hook(
-                            InputEvent::LButtonUp(cx, cy),
-                            self.hwnd,
-                            self.gdi.width(),
-                            self.gdi.height(),
-                        );
+                        hook(InputEvent::LButtonUp(cx, cy), self.hwnd, vw, vh);
                         self.request_repaint();
                         handled_click = true;
                     }
@@ -667,12 +723,12 @@ impl Window {
     }
 
     fn search_input_hit_screen(&self, pt: POINT) -> bool {
-        let w = self.gdi.width();
-        if w <= 0 {
+        let (lw, _) = self.logical_viewport();
+        if lw <= 0 {
             return false;
         }
-        let (cx, cy) = self.screen_to_client(pt);
-        crate::ui::titlebar::search_input_is_hit(cx as f32, cy as f32, w as f32)
+        let (cx, cy) = self.to_logical_pt(self.screen_to_client(pt).0, self.screen_to_client(pt).1);
+        crate::ui::titlebar::search_input_is_hit(cx as f32, cy as f32, lw as f32)
     }
 
     fn screen_to_client(&self, pt: POINT) -> (i32, i32) {
@@ -757,13 +813,10 @@ impl Window {
         unsafe {
             let _ = ScreenToClient(self.hwnd, &mut pt);
         }
+        let (wx, wy) = self.to_logical_pt(pt.x, pt.y);
+        let (vw, vh) = self.logical_viewport();
         if let Some(ref mut hook) = self.callbacks.on_input {
-            hook(
-                InputEvent::MouseWheel(pt.x, pt.y, delta),
-                self.hwnd,
-                self.gdi.width(),
-                self.gdi.height(),
-            );
+            hook(InputEvent::MouseWheel(wx, wy, delta), self.hwnd, vw, vh);
             self.request_repaint();
         }
         0
@@ -1005,8 +1058,10 @@ pub fn capture_geometry_into_config(hwnd: HWND, config: &mut Config) -> bool {
         return false;
     }
 
-    let client_w = (client_rect.right - client_rect.left).max(0) as u32;
-    let client_h = (client_rect.bottom - client_rect.top).max(0) as u32;
+    // Config stores logical (96-DPI) client size; convert from physical pixels.
+    let scale = dpi_scale_for(hwnd);
+    let client_w = ((client_rect.right - client_rect.left).max(0) as f32 / scale).round() as u32;
+    let client_h = ((client_rect.bottom - client_rect.top).max(0) as f32 / scale).round() as u32;
     if client_w == 0 || client_h == 0 {
         return false;
     }
@@ -1021,6 +1076,34 @@ pub fn capture_geometry_into_config(hwnd: HWND, config: &mut Config) -> bool {
     config.window_client_w = w;
     config.window_client_h = h;
     true
+}
+
+/// Make the process per-monitor DPI aware v2 (Windows 10 1607+), falling back to legacy
+/// system DPI awareness. Must run before the first window is created.
+pub fn set_per_monitor_dpi_aware() {
+    // SAFETY: constant context handle, no pointers.
+    let ok = unsafe { SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2) };
+    if ok != 0 {
+        log::info("DPI awareness: per-monitor v2");
+        return;
+    }
+    // SAFETY: legacy fallback (Vista+).
+    let fallback = unsafe { SetProcessDPIAware() };
+    log::warn(&format!(
+        "SetProcessDpiAwarenessContext failed ({}); SetProcessDPIAware={fallback}",
+        last_error("SetProcessDpiAwarenessContext")
+    ));
+}
+
+/// Current UI scale factor (`dpi / 96`) for `hwnd`; 1.0 when the API is unavailable.
+pub fn dpi_scale_for(hwnd: HWND) -> f32 {
+    // SAFETY: `hwnd` is valid on the message-loop thread.
+    let dpi = unsafe { GetDpiForWindow(hwnd) };
+    if dpi == 0 {
+        1.0
+    } else {
+        dpi as f32 / USER_DEFAULT_SCREEN_DPI as f32
+    }
 }
 
 /// Keep at least [`SCREEN_CLAMP_MARGIN`] pixels of the window on the virtual screen.
