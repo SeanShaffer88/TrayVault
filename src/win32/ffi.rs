@@ -423,6 +423,14 @@ pub const WM_NCACTIVATE: UINT = 0x0086;
 pub const WM_NCCALCSIZE: UINT = 0x0083;
 pub const WM_NCHITTEST: UINT = 0x0084;
 pub const WM_NCLBUTTONDOWN: UINT = 0x00A1;
+/// Sent when the window's DPI changes (per-monitor aware); `lParam` is a `RECT*` of the suggested new window rect.
+pub const WM_DPICHANGED: UINT = 0x02E0;
+
+// DPI awareness (`SetProcessDpiAwarenessContext`, Win10 1607+).
+pub type DPI_AWARENESS_CONTEXT = isize;
+pub const DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2: DPI_AWARENESS_CONTEXT = -4;
+/// Reference DPI; a scale factor is `dpi / 96`.
+pub const USER_DEFAULT_SCREEN_DPI: UINT = 96;
 pub const WM_NCLBUTTONUP: UINT = 0x00A2;
 pub const WM_SHOWWINDOW: UINT = 0x0018;
 pub const WM_KEYDOWN: UINT = 0x0100;
@@ -725,6 +733,11 @@ extern "system" {
     ) -> HWND;
     pub fn DestroyWindow(hWnd: HWND) -> BOOL;
     pub fn DefWindowProcW(hWnd: HWND, Msg: UINT, wParam: WPARAM, lParam: LPARAM) -> LRESULT;
+
+    // DPI awareness.
+    pub fn GetDpiForWindow(hWnd: HWND) -> UINT;
+    pub fn SetProcessDpiAwarenessContext(value: DPI_AWARENESS_CONTEXT) -> BOOL;
+    pub fn SetProcessDPIAware() -> BOOL;
 
     // Message loop.
     pub fn GetMessageW(

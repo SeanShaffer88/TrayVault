@@ -234,6 +234,8 @@ pub struct UiState {
     pub search_input_rect: Option<WidgetRect>,
     pub mouse_x: f32,
     pub mouse_y: f32,
+    /// Per-monitor DPI scale (dpi/96) of the main window; 0/unset means 1.0 (see [`Self::scale`]).
+    pub dpi_scale: f32,
     pub mouse_left_down: bool,
     pub mouse_left_pressed: bool,
     pub mouse_right_down: bool,
@@ -328,7 +330,17 @@ impl UiState {
             search_focused: true,
             search_caret: 0,
             search_sel_anchor: 0,
+            dpi_scale: 1.0,
             ..Self::default()
+        }
+    }
+
+    /// Effective UI scale factor (`dpi / 96`); 1.0 when unset.
+    pub fn scale(&self) -> f32 {
+        if self.dpi_scale > 0.0 {
+            self.dpi_scale
+        } else {
+            1.0
         }
     }
 

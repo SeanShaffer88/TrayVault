@@ -1,6 +1,6 @@
 //! Rasterize the TrayVault UI into a BGRA buffer for GDI presentation.
 
-use crate::ui::pixmap::Pixmap;
+use crate::ui::pixmap::{scale_bilinear_rgba, Pixmap};
 
 use crate::app::App;
 use crate::models::EntryKind;
@@ -22,8 +22,13 @@ use crate::ui::UiState;
 
 /// Render the current app state into a top-down BGRA buffer for [`crate::win32::gdi::GdiBuffer`].
 pub fn render_app(app: &App, ui: &mut UiState, size: (u32, u32), bgra_dst: &mut [u8]) {
-    let width = size.0.max(1);
-    let height = size.1.max(1);
+    // `size` is the physical client size; the UI lays out in logical (96-DPI) pixels and
+    // the finished frame is upscaled to the physical buffer at the end (per-monitor DPI).
+    let phys_w = size.0.max(1);
+    let phys_h = size.1.max(1);
+    let scale = ui.scale();
+    let width = ((phys_w as f32 / scale).round() as u32).max(1);
+    let height = ((phys_h as f32 / scale).round() as u32).max(1);
     let theme = resolve_theme(app.config.theme);
 
     let Some(mut pixmap) = ui.take_scratch(width, height) else {
@@ -66,7 +71,7 @@ pub fn render_app(app: &App, ui: &mut UiState, size: (u32, u32), bgra_dst: &mut 
         crate::ui::titlebar::draw_title_bar(&mut pixmap, &theme, app, ui, &mut ctx, width as f32);
         ui.active_widget = ctx.active_widget;
         ui.glyph_cache = glyph_cache;
-        write_rgba_to_bgra(pixmap.data(), bgra_dst);
+        present_scaled(&pixmap, phys_w, phys_h, bgra_dst, scale);
         ui.return_scratch(pixmap);
         return;
     }
@@ -175,8 +180,25 @@ pub fn render_app(app: &App, ui: &mut UiState, size: (u32, u32), bgra_dst: &mut 
     }
 
     ui.glyph_cache = glyph_cache;
-    write_rgba_to_bgra(pixmap.data(), bgra_dst);
+    present_scaled(&pixmap, phys_w, phys_h, bgra_dst, scale);
     ui.return_scratch(pixmap);
+}
+
+/// Blit the logical-resolution frame into the physical BGRA buffer, upscaling when the
+/// window DPI is above 96 (per-monitor DPI awareness).
+fn present_scaled(pixmap: &Pixmap, phys_w: u32, phys_h: u32, bgra_dst: &mut [u8], scale: f32) {
+    if scale <= 1.0 + 0.01 {
+        write_rgba_to_bgra(pixmap.data(), bgra_dst);
+    } else {
+        let scaled = scale_bilinear_rgba(
+            pixmap.data(),
+            pixmap.width(),
+            pixmap.height(),
+            phys_w,
+            phys_h,
+        );
+        write_rgba_to_bgra(&scaled, bgra_dst);
+    }
 }
 
 fn draw_empty_state(ctx: &mut UiContext<'_>, pixmap: &mut Pixmap, app: &App, content_top: f32) {
