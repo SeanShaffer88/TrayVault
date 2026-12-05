@@ -22,25 +22,23 @@ use ffi::{
     AdjustWindowRectEx, BringWindowToTop, CreateSolidBrush, CreateWindowExW, DefWindowProcW,
     DestroyWindow, DispatchMessageW, DwmExtendFrameIntoClientArea, DwmSetWindowAttribute,
     GetClientRect, GetDpiForWindow, GetKeyState, GetMessageW, GetSystemMetrics, GetWindowLongPtrW,
-    GetWindowRect,
-    InvalidateRect, IsIconic, IsWindowVisible, KillTimer, LoadCursorW, PostQuitMessage,
-    RegisterClassW, ScreenToClient, SetFocus, SetForegroundWindow, SetProcessDpiAwarenessContext,
-    SetProcessDPIAware, SetTimer, SetWindowLongPtrW, SetWindowPos, ShowWindow, TranslateMessage,
-    CW_USEDEFAULT, DWMNCRP_DISABLED,
-    DWMWA_BORDER_COLOR, DWMWA_NCRENDERING_POLICY, DWMWA_USE_IMMERSIVE_DARK_MODE,
+    GetWindowRect, InvalidateRect, IsIconic, IsWindowVisible, KillTimer, LoadCursorW,
+    PostQuitMessage, RegisterClassW, ScreenToClient, SetFocus, SetForegroundWindow,
+    SetProcessDPIAware, SetProcessDpiAwarenessContext, SetTimer, SetWindowLongPtrW, SetWindowPos,
+    ShowWindow, TranslateMessage, CW_USEDEFAULT, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
+    DWMNCRP_DISABLED, DWMWA_BORDER_COLOR, DWMWA_NCRENDERING_POLICY, DWMWA_USE_IMMERSIVE_DARK_MODE,
     DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND, DWM_BORDER_DARK_GRAY, GWL_EXSTYLE,
     GWL_STYLE, HDC, HINSTANCE, HTBOTTOM, HTBOTTOMLEFT, HTBOTTOMRIGHT, HTCAPTION, HTCLIENT, HTLEFT,
     HTRIGHT, HTTOP, HTTOPLEFT, HTTOPRIGHT, HWND, IDC_ARROW, LPARAM, LRESULT, MARGINS, MSG, POINT,
     RECT, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
     SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE, SW_SHOW, UINT,
-    VK_SHIFT, WM_ACTIVATE, WM_APP, WM_CAPTURECHANGED, WM_CHAR, WM_CLIPBOARDUPDATE, WM_CLOSE,
-    WM_COMMAND, WM_DESTROY, WM_DPICHANGED, WM_ENTERSIZEMOVE, WM_ERASEBKGND, WM_EXITSIZEMOVE,
-    WM_GETICON,
-    WM_HOTKEY, WM_KEYDOWN, WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE,
-    WM_MOUSEWHEEL, WM_MOVE, WM_NCACTIVATE, WM_NCCALCSIZE, WM_NCHITTEST, WM_NCLBUTTONDOWN,
-    WM_NCLBUTTONUP, WM_PAINT, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_SIZE, WM_TIMER, WNDCLASSW, WPARAM,
-    WS_BORDERLESS, WS_CAPTION, WS_EX_TOOLWINDOW, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_SYSMENU,
-    WS_THICKFRAME, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, USER_DEFAULT_SCREEN_DPI,
+    USER_DEFAULT_SCREEN_DPI, VK_SHIFT, WM_ACTIVATE, WM_APP, WM_CAPTURECHANGED, WM_CHAR,
+    WM_CLIPBOARDUPDATE, WM_CLOSE, WM_COMMAND, WM_DESTROY, WM_DPICHANGED, WM_ENTERSIZEMOVE,
+    WM_ERASEBKGND, WM_EXITSIZEMOVE, WM_GETICON, WM_HOTKEY, WM_KEYDOWN, WM_LBUTTONDBLCLK,
+    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_MOVE, WM_NCACTIVATE,
+    WM_NCCALCSIZE, WM_NCHITTEST, WM_NCLBUTTONDOWN, WM_NCLBUTTONUP, WM_PAINT, WM_RBUTTONDOWN,
+    WM_RBUTTONUP, WM_SIZE, WM_TIMER, WNDCLASSW, WPARAM, WS_BORDERLESS, WS_CAPTION,
+    WS_EX_TOOLWINDOW, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_SYSMENU, WS_THICKFRAME,
 };
 
 // ---------------------------------------------------------------------------
@@ -209,7 +207,9 @@ impl Window {
         };
 
         // SAFETY: `hwnd` is valid.
-        window.dpi.set(unsafe { GetDpiForWindow(hwnd) }.max(USER_DEFAULT_SCREEN_DPI));
+        window
+            .dpi
+            .set(unsafe { GetDpiForWindow(hwnd) }.max(USER_DEFAULT_SCREEN_DPI));
         let scale = window.scale();
         if scale > 1.0 + f32::EPSILON {
             // Config window sizes are logical (96-DPI) units; grow the physical window
@@ -577,12 +577,7 @@ impl Window {
     fn on_key_down(&mut self, wparam: WPARAM) -> LRESULT {
         let (vw, vh) = self.logical_viewport();
         if let Some(ref mut hook) = self.callbacks.on_input {
-            hook(
-                InputEvent::KeyDown(wparam as u32),
-                self.hwnd,
-                vw,
-                vh,
-            );
+            hook(InputEvent::KeyDown(wparam as u32), self.hwnd, vw, vh);
             self.request_repaint();
         }
         0
@@ -591,12 +586,7 @@ impl Window {
     fn on_char(&mut self, wparam: WPARAM) -> LRESULT {
         let (vw, vh) = self.logical_viewport();
         if let Some(ref mut hook) = self.callbacks.on_input {
-            hook(
-                InputEvent::Char(wparam as u32),
-                self.hwnd,
-                vw,
-                vh,
-            );
+            hook(InputEvent::Char(wparam as u32), self.hwnd, vw, vh);
             self.request_repaint();
         }
         0
@@ -616,12 +606,7 @@ impl Window {
         }
         let (vw, vh) = self.logical_viewport();
         if let Some(ref mut hook) = self.callbacks.on_input {
-            hook(
-                InputEvent::CaptureLost,
-                self.hwnd,
-                vw,
-                vh,
-            );
+            hook(InputEvent::CaptureLost, self.hwnd, vw, vh);
         }
     }
 
@@ -629,12 +614,7 @@ impl Window {
         let (x, y) = self.logical_client_coords(lparam);
         let (vw, vh) = self.logical_viewport();
         if let Some(ref mut hook) = self.callbacks.on_input {
-            hook(
-                InputEvent::MouseMove(x, y),
-                self.hwnd,
-                vw,
-                vh,
-            );
+            hook(InputEvent::MouseMove(x, y), self.hwnd, vw, vh);
         }
         0
     }
@@ -643,12 +623,7 @@ impl Window {
         let (x, y) = self.logical_client_coords(lparam);
         let (vw, vh) = self.logical_viewport();
         if let Some(ref mut hook) = self.callbacks.on_input {
-            hook(
-                InputEvent::LButtonDown(x, y),
-                self.hwnd,
-                vw,
-                vh,
-            );
+            hook(InputEvent::LButtonDown(x, y), self.hwnd, vw, vh);
             self.request_repaint();
         }
         0
@@ -658,12 +633,7 @@ impl Window {
         let (x, y) = self.logical_client_coords(lparam);
         let (vw, vh) = self.logical_viewport();
         if let Some(ref mut hook) = self.callbacks.on_input {
-            hook(
-                InputEvent::LButtonUp(x, y),
-                self.hwnd,
-                vw,
-                vh,
-            );
+            hook(InputEvent::LButtonUp(x, y), self.hwnd, vw, vh);
             self.request_repaint();
         }
         0
@@ -673,12 +643,7 @@ impl Window {
         let (x, y) = self.logical_client_coords(lparam);
         let (vw, vh) = self.logical_viewport();
         if let Some(ref mut hook) = self.callbacks.on_input {
-            hook(
-                InputEvent::LButtonDblClk(x, y),
-                self.hwnd,
-                vw,
-                vh,
-            );
+            hook(InputEvent::LButtonDblClk(x, y), self.hwnd, vw, vh);
             self.request_repaint();
         }
         0
@@ -688,12 +653,7 @@ impl Window {
         let (x, y) = self.logical_client_coords(lparam);
         let (vw, vh) = self.logical_viewport();
         if let Some(ref mut hook) = self.callbacks.on_input {
-            hook(
-                InputEvent::RButtonDown(x, y),
-                self.hwnd,
-                vw,
-                vh,
-            );
+            hook(InputEvent::RButtonDown(x, y), self.hwnd, vw, vh);
             self.request_repaint();
         }
         0
@@ -702,12 +662,7 @@ impl Window {
     fn on_rbutton_up(&mut self) -> LRESULT {
         let (vw, vh) = self.logical_viewport();
         if let Some(ref mut hook) = self.callbacks.on_input {
-            hook(
-                InputEvent::RButtonUp(0, 0),
-                self.hwnd,
-                vw,
-                vh,
-            );
+            hook(InputEvent::RButtonUp(0, 0), self.hwnd, vw, vh);
             self.request_repaint();
         }
         0
@@ -747,15 +702,11 @@ impl Window {
                 if dx * dx + dy * dy <= SEARCH_CLICK_SLOP * SEARCH_CLICK_SLOP
                     && self.search_input_hit_screen(pt)
                 {
-                    let (cx, cy) = self.to_logical_pt(self.screen_to_client(pt).0, self.screen_to_client(pt).1);
+                    let (cx, cy) = self
+                        .to_logical_pt(self.screen_to_client(pt).0, self.screen_to_client(pt).1);
                     let (vw, vh) = self.logical_viewport();
                     if let Some(ref mut hook) = self.callbacks.on_input {
-                        hook(
-                            InputEvent::LButtonUp(cx, cy),
-                            self.hwnd,
-                            vw,
-                            vh,
-                        );
+                        hook(InputEvent::LButtonUp(cx, cy), self.hwnd, vw, vh);
                         self.request_repaint();
                         handled_click = true;
                     }
@@ -776,7 +727,8 @@ impl Window {
         if lw <= 0 {
             return false;
         }
-        let (cx, cy) = self.to_logical_pt(self.screen_to_client(pt).0, self.screen_to_client(pt).1);
+        let (cx, cy) = self
+            .to_logical_pt(self.screen_to_client(pt).0, self.screen_to_client(pt).1);
         crate::ui::titlebar::search_input_is_hit(cx as f32, cy as f32, lw as f32)
     }
 
@@ -865,12 +817,7 @@ impl Window {
         let (wx, wy) = self.to_logical_pt(pt.x, pt.y);
         let (vw, vh) = self.logical_viewport();
         if let Some(ref mut hook) = self.callbacks.on_input {
-            hook(
-                InputEvent::MouseWheel(wx, wy, delta),
-                self.hwnd,
-                vw,
-                vh,
-            );
+            hook(InputEvent::MouseWheel(wx, wy, delta), self.hwnd, vw, vh);
             self.request_repaint();
         }
         0
