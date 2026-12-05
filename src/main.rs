@@ -66,6 +66,17 @@ fn main() {
 fn run() -> Result<()> {
     let minimized = parse_minimized_flag();
 
+    // The distributed exe acts as its own installer by default: unless it is already
+    // running from the install directory, install (copy + desktop shortcut + launch the
+    // installed copy) and exit. The installed copy runs the app normally.
+    let force_install = std::env::args().any(|arg| arg == "--install");
+    if force_install || !win32::installer::is_running_from_install_dir() {
+        return win32::installer::self_install();
+    }
+
+    // Per-monitor DPI awareness must be set before the first window is created.
+    win32::window::set_per_monitor_dpi_aware();
+
     log::info(&format!(
         "TrayVault {} starting (pid {}, thread {})",
         env!("CARGO_PKG_VERSION"),

@@ -565,10 +565,13 @@ mod tests {
     fn glyphs_share_baseline_on_same_line() {
         let a = glyph_raster::rasterize_glyph('a', 14.0).expect("a");
         let v = glyph_raster::rasterize_glyph('v', 14.0).expect("v");
-        assert_eq!(
+        // GDI hinting can round the top offset of same-height letters differently
+        // across Windows builds, so allow a 1 px rounding difference.
+        assert!(
+            (a.top.round() - v.top.round()).abs() <= 1.0,
+            "x-height letters should share the same top offset from baseline (±1 px): a={} v={}",
             a.top.round(),
-            v.top.round(),
-            "x-height letters should share the same top offset from baseline"
+            v.top.round()
         );
     }
 
