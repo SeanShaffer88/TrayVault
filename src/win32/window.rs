@@ -727,8 +727,7 @@ impl Window {
         if lw <= 0 {
             return false;
         }
-        let (cx, cy) = self
-            .to_logical_pt(self.screen_to_client(pt).0, self.screen_to_client(pt).1);
+        let (cx, cy) = self.to_logical_pt(self.screen_to_client(pt).0, self.screen_to_client(pt).1);
         crate::ui::titlebar::search_input_is_hit(cx as f32, cy as f32, lw as f32)
     }
 
