@@ -291,7 +291,12 @@ fn show_context_menu(hwnd: HWND, x: i32, y: i32, pause_capture: bool, show_in_ta
         } else {
             MF_STRING | MF_ENABLED
         };
-        let _ = AppendMenuW(menu, taskbar_flags, IDM_TRAY_TASKBAR, taskbar_label.as_ptr());
+        let _ = AppendMenuW(
+            menu,
+            taskbar_flags,
+            IDM_TRAY_TASKBAR,
+            taskbar_label.as_ptr(),
+        );
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, ptr::null());
         let _ = AppendMenuW(
             menu,

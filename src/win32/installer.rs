@@ -11,9 +11,9 @@ use crate::win32::{last_error, wide};
 
 use crate::win32::ffi::{
     CoCreateInstance, CoInitializeEx, CoUninitialize, CopyFileW, CreateDirectoryW,
-    GetEnvironmentVariableW, GetModuleFileNameW, ShellExecuteW, CLSID_SHELL_LINK,
-    CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED, ERROR_ALREADY_EXISTS, GUID,
-    IID_IPERSISTFILE, IID_ISHELLLINKW, LPCWSTR, LPVOID, S_OK, SW_SHOWNORMAL, HRESULT,
+    GetEnvironmentVariableW, GetModuleFileNameW, ShellExecuteW, CLSCTX_INPROC_SERVER,
+    CLSID_SHELL_LINK, COINIT_APARTMENTTHREADED, ERROR_ALREADY_EXISTS, GUID, HRESULT,
+    IID_IPERSISTFILE, IID_ISHELLLINKW, LPCWSTR, LPVOID, SW_SHOWNORMAL, S_OK,
 };
 
 /// Install directory under `%LOCALAPPDATA%`.
@@ -82,7 +82,8 @@ fn env_var(name: &str) -> Result<String> {
     let name_w = wide(name);
     let mut buf = [0u16; 1024];
     // SAFETY: `buf` is valid for `buf.len()` wide chars.
-    let len = unsafe { GetEnvironmentVariableW(name_w.as_ptr(), buf.as_mut_ptr(), buf.len() as u32) };
+    let len =
+        unsafe { GetEnvironmentVariableW(name_w.as_ptr(), buf.as_mut_ptr(), buf.len() as u32) };
     if len == 0 {
         return Err(last_error("GetEnvironmentVariableW"));
     }
@@ -122,7 +123,14 @@ fn launch(exe: &str) -> Result<()> {
     let open_w = wide("open");
     // SAFETY: all string pointers are NUL-terminated; null hwnd/parameters/directory.
     let ret = unsafe {
-        ShellExecuteW(0, open_w.as_ptr(), exe_w.as_ptr(), ptr::null(), ptr::null(), SW_SHOWNORMAL)
+        ShellExecuteW(
+            0,
+            open_w.as_ptr(),
+            exe_w.as_ptr(),
+            ptr::null(),
+            ptr::null(),
+            SW_SHOWNORMAL,
+        )
     };
     // ShellExecuteW returns a value > 32 on success.
     if ret <= 32 {
@@ -202,7 +210,8 @@ fn create_desktop_shortcut(link_path: &str, target_path: &str) -> Result<()> {
             Ok(())
         })();
 
-        let release: unsafe extern "system" fn(LPVOID) -> u32 = mem::transmute(*(*(link as *const *const usize)).add(2));
+        let release: unsafe extern "system" fn(LPVOID) -> u32 =
+            mem::transmute(*(*(link as *const *const usize)).add(2));
         release(link);
         CoUninitialize();
         result
