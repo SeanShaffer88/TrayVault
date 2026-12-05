@@ -4,7 +4,7 @@ All notable changes to TrayVault are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-05
 
 ### Added
 
@@ -13,7 +13,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Self-install** — running `trayvault.exe` (no setup package) installs by default: it copies itself to `%LOCALAPPDATA%\Programs\TrayVault\`, creates a Desktop shortcut, and launches the installed copy; the installed copy runs the app normally (`--install` forces an install/refresh)
 - **Tray menu** — new *Show in taskbar* checkable item that toggles the taskbar button while the main window is visible (persisted to `config.toml`)
 
-_Planned for 0.2.0: winget manifest and remaining polish. See [roadmap.md](roadmap.md)._
+## [Unreleased]
+
+_Planned: winget manifest. See [roadmap.md](roadmap.md)._
 
 ## [0.1.1] - 2026-06-02
 

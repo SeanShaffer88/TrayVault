@@ -6,6 +6,10 @@ High-level release plan for [TrayVault](README.md) (Windows clipboard history ma
 
 ## Released
 
+### [0.2.0](https://github.com/SeanShaffer88/TrayVault/releases/tag/v0.2.0) — 2026-12-05
+
+Distribution, HiDPI, and context-menu polish: self-install by default (copy to `%LOCALAPPDATA%\Programs\TrayVault`, desktop shortcut, launch), per-monitor DPI awareness v2, copy-as-plain-text, tray-menu taskbar toggle, CI smoke test for the installer, and `workflow_dispatch` for CI.
+
 ### [0.1.0](https://github.com/OlaProeis/TrayVault/releases/tag/v0.1.0) — 2026-06-01
 
 First public release: clipboard capture (text, rich text, images), search and filter chips, pin/unpin, tray + global hotkey, settings, local storage, CI/release artifacts (`.exe`, zip, MSI).
@@ -20,23 +24,16 @@ Highlights: Page Up/Down scroll, TVB1 + WIC blob storage (PNG default, JPEG opti
 
 ---
 
-## Planned: 0.2.0
-
-Theme: **distribution and display polish** — no feature explosion.
+## Planned: 0.3.0
 
 | Task | Summary | Status |
 |------|---------|--------|
-| 34 | Research: compressed image blobs (WIC assessment doc) | Done |
-| 39 | Async thumbnail loading (no sync `read_blob` on UI thread) | Done (0.1.1) |
-| 42 | Tiered thumbnail quality while scrolling | Deferred (rolled back: smaller thumbs while scrolling hurt UX; revisit same-size / lower-res) |
-| 45 | Tag and ship **v0.1.1** (perf + WIC blobs patch) | Done (0.1.1) |
 | 46 | **winget** manifest (`microsoft/winget-pkgs`) | Pending |
-| 47 | HiDPI / per-monitor DPI awareness | Done (unreleased) |
-| 48 | Copy as plain text (context menu) | Done (unreleased) |
 
-Also under consideration for 0.2.0:
+Also under consideration:
 
 - README screenshot/GIF and hotkey table refresh
+- Self-install / HiDPI / copy-as-plain-text shipped in 0.2.0 (Tasks 47, 48, plus the self-install and tray taskbar toggle); see the 0.2.0 release notes above
 
 ---
 
