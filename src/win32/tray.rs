@@ -31,6 +31,7 @@ pub const IDM_TRAY_SHOW: usize = 1001;
 pub const IDM_TRAY_PAUSE: usize = 1002;
 pub const IDM_TRAY_SETTINGS: usize = 1003;
 pub const IDM_TRAY_QUIT: usize = 1004;
+pub const IDM_TRAY_TASKBAR: usize = 1005;
 
 const TRAY_ICON_ID: u32 = 1;
 const TRAY_TIP: &str = "TrayVault";
@@ -141,6 +142,7 @@ impl TrayIcon {
         wparam: WPARAM,
         lparam: LPARAM,
         pause_capture: bool,
+        show_in_taskbar: bool,
     ) -> Option<TrayMenuAction> {
         let event = loword(lparam as u32) as u32;
         match event {
@@ -153,7 +155,7 @@ impl TrayIcon {
             }
             WM_RBUTTONUP | WM_CONTEXTMENU => {
                 let (x, y) = tray_menu_coords(wparam, lparam);
-                show_context_menu(self.hwnd, x, y, pause_capture);
+                show_context_menu(self.hwnd, x, y, pause_capture, show_in_taskbar);
                 None
             }
             _ => None,
@@ -178,6 +180,7 @@ impl TrayIcon {
             IDM_TRAY_PAUSE => Some(TrayMenuAction::TogglePause),
             IDM_TRAY_SETTINGS => Some(TrayMenuAction::Settings),
             IDM_TRAY_QUIT => Some(TrayMenuAction::Quit),
+            IDM_TRAY_TASKBAR => Some(TrayMenuAction::ToggleTaskbar),
             _ => None,
         }
     }
@@ -199,6 +202,7 @@ pub enum TrayMenuAction {
     TogglePause,
     Settings,
     Quit,
+    ToggleTaskbar,
 }
 
 /// Show a one-shot tray balloon (e.g. hotkey registration failure in Task 11).
@@ -250,7 +254,7 @@ fn copy_wide_truncated(buf: &mut [u16; 128], text: &str) {
     }
 }
 
-fn show_context_menu(hwnd: HWND, x: i32, y: i32, pause_capture: bool) {
+fn show_context_menu(hwnd: HWND, x: i32, y: i32, pause_capture: bool, show_in_taskbar: bool) {
     // SAFETY: standard popup menu creation.
     let menu = unsafe { CreatePopupMenu() };
     if menu == 0 {
@@ -266,6 +270,7 @@ fn show_context_menu(hwnd: HWND, x: i32, y: i32, pause_capture: bool) {
     });
     let settings_label = wide("Settings");
     let quit_label = wide("Quit");
+    let taskbar_label = wide("Show in taskbar");
 
     // SAFETY: `menu` is valid; labels are NUL-terminated UTF-16.
     unsafe {
@@ -281,6 +286,12 @@ fn show_context_menu(hwnd: HWND, x: i32, y: i32, pause_capture: bool) {
             MF_STRING | MF_ENABLED
         };
         let _ = AppendMenuW(menu, pause_flags, IDM_TRAY_PAUSE, pause_label.as_ptr());
+        let taskbar_flags = if show_in_taskbar {
+            MF_STRING | MF_CHECKED | MF_ENABLED
+        } else {
+            MF_STRING | MF_ENABLED
+        };
+        let _ = AppendMenuW(menu, taskbar_flags, IDM_TRAY_TASKBAR, taskbar_label.as_ptr());
         let _ = AppendMenuW(menu, MF_SEPARATOR, 0, ptr::null());
         let _ = AppendMenuW(
             menu,

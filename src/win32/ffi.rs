@@ -689,6 +689,12 @@ extern "system" {
     pub fn LoadLibraryW(lpLibFileName: LPCWSTR) -> HMODULE;
 
     pub fn GetProcAddress(hModule: HMODULE, lpProcName: LPCSTR) -> LPVOID;
+
+    pub fn GetEnvironmentVariableW(lpName: LPCWSTR, lpBuffer: LPWSTR, nSize: DWORD) -> DWORD;
+    pub fn GetModuleFileNameW(hModule: HMODULE, lpFilename: LPWSTR, nSize: DWORD) -> DWORD;
+    pub fn CreateDirectoryW(lpPathName: LPCWSTR, lpSecurityAttributes: LPVOID) -> BOOL;
+    pub fn CopyFileW(lpExistingFileName: LPCWSTR, lpNewFileName: LPCWSTR, bFailIfExists: BOOL)
+        -> BOOL;
 }
 
 // ---------------------------------------------------------------------------
@@ -1041,6 +1047,31 @@ pub struct GUID {
     pub data3: u16,
     pub data4: [u8; 8],
 }
+
+/// `CLSID_ShellLink` — creates `.lnk` shortcut files via COM.
+pub const CLSID_SHELL_LINK: GUID = GUID {
+    data1: 0x0002_1401,
+    data2: 0,
+    data3: 0,
+    data4: [0xC0, 0, 0, 0, 0, 0, 0, 0x46],
+};
+/// `IID_IShellLinkW`.
+pub const IID_ISHELLLINKW: GUID = GUID {
+    data1: 0x0002_14F9,
+    data2: 0,
+    data3: 0,
+    data4: [0xC0, 0, 0, 0, 0, 0, 0, 0x46],
+};
+/// `IID_IPersistFile` — `Save` a shortcut to disk.
+pub const IID_IPERSISTFILE: GUID = GUID {
+    data1: 0x0000_010B,
+    data2: 0,
+    data3: 0,
+    data4: [0xC0, 0, 0, 0, 0, 0, 0, 0x46],
+};
+
+/// `CreateDirectoryW` last-error code when the directory already exists.
+pub const ERROR_ALREADY_EXISTS: u32 = 183;
 
 // ---------------------------------------------------------------------------
 // ole32 (COM — WIC blob codecs)
