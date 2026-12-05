@@ -3,6 +3,7 @@
 use crate::ui::pixmap::Pixmap;
 
 use crate::app::App;
+use crate::models::EntryKind;
 use crate::ui::history::{
     draw_history_list, entry_inner_width, refresh_list_layout, total_content_height, EntryLayout,
 };
@@ -147,7 +148,10 @@ pub fn render_app(app: &App, ui: &mut UiState, size: (u32, u32), bgra_dst: &mut 
 
     if let Some(menu) = ui.context_menu.clone() {
         let entry = app.entries.iter().find(|e| e.id == menu.entry_id);
-        let items = crate::ui::widgets::context_menu_labels(entry.is_some_and(|e| e.is_pinned));
+        let items = crate::ui::widgets::context_menu_labels(
+            entry.is_some_and(|e| e.is_pinned),
+            entry.is_some_and(|e| e.kind == EntryKind::RichText),
+        );
         draw_context_menu(&mut ctx, &mut pixmap, menu.x, menu.y, &items);
     }
 

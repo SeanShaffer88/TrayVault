@@ -417,13 +417,21 @@ fn next_char_boundary(text: &str, pos: usize) -> usize {
         .unwrap_or(text.len())
 }
 
+/// Context menu labels for an entry, including "Copy as plain text" for rich-text entries.
+fn context_menu_items(app: &App, entry_id: u64) -> Vec<&'static str> {
+    let entry = app.entries.iter().find(|e| e.id == entry_id);
+    context_menu_labels(
+        entry.is_some_and(|e| e.is_pinned),
+        entry.is_some_and(|e| e.kind == EntryKind::RichText),
+    )
+}
+
 /// Close the context menu on left press outside the menu; keep it open for item clicks.
 fn dismiss_context_menu_unless_hit(app: &App, ui: &mut UiState, x: f32, y: f32) {
     let Some(menu) = ui.context_menu.clone() else {
         return;
     };
-    let entry = app.entries.iter().find(|e| e.id == menu.entry_id);
-    let items = context_menu_labels(entry.is_some_and(|e| e.is_pinned));
+    let items = context_menu_items(app, menu.entry_id);
     if hit_test_context_menu(&mut ui.glyph_cache, menu.x, menu.y, x, y, &items).is_none() {
         ui.context_menu = None;
     }
@@ -442,27 +450,30 @@ fn handle_main_mouse_up(
     }
 
     if let Some(menu) = ui.context_menu.clone() {
-        let entry = app.entries.iter().find(|e| e.id == menu.entry_id);
-        let items = context_menu_labels(entry.is_some_and(|e| e.is_pinned));
+        let items = context_menu_items(app, menu.entry_id);
         if let Some(choice) =
             hit_test_context_menu(&mut ui.glyph_cache, menu.x, menu.y, x, y, &items)
         {
-            match choice {
-                0 => {
+            match items.get(choice).copied().unwrap_or_default() {
+                "Copy" => {
                     if copy_and_maybe_hide(app, menu.entry_id, viewport, monitor) {
                         hide_window(viewport.hwnd);
                     }
                 }
-                1 => {
-                    app.toggle_pin(menu.entry_id);
-                    refresh_display_indices(app, ui);
+                "Copy as plain text" => {
+                    if copy_plain_and_maybe_hide(app, menu.entry_id, viewport, monitor) {
+                        hide_window(viewport.hwnd);
+                    }
                 }
-                2 => {
+                "Delete" => {
                     app.delete_entry(menu.entry_id);
                     refresh_display_indices(app, ui);
                     sync_selection_to_display(app, ui);
                 }
-                _ => {}
+                _ => {
+                    app.toggle_pin(menu.entry_id);
+                    refresh_display_indices(app, ui);
+                }
             }
             ui.context_menu = None;
             return;
@@ -535,6 +546,16 @@ fn copy_and_maybe_hide(
     monitor: &mut ClipboardMonitor,
 ) -> bool {
     app.copy_entry_to_clipboard(entry_id, viewport.hwnd, monitor)
+        .unwrap_or(false)
+}
+
+fn copy_plain_and_maybe_hide(
+    app: &mut App,
+    entry_id: u64,
+    viewport: Viewport,
+    monitor: &mut ClipboardMonitor,
+) -> bool {
+    app.copy_entry_as_plain_text(entry_id, viewport.hwnd, monitor)
         .unwrap_or(false)
 }
 

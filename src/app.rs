@@ -15,7 +15,9 @@ use crate::log;
 use crate::models::{ClipEntry, EntryKind};
 use crate::store::{LoadResult, Store};
 use crate::ui::thumb_loader::ThumbLoader;
-use crate::win32::clipboard::{write_entry_to_clipboard, ClipboardMonitor};
+use crate::win32::clipboard::{
+    write_entry_to_clipboard, write_plain_text_to_clipboard, ClipboardMonitor,
+};
 use crate::win32::ffi::HWND;
 
 /// Application orchestration layer wired into the Win32 message loop.
@@ -383,6 +385,39 @@ impl App {
         }
 
         log::info(&format!("copied entry id={entry_id} back to clipboard"));
+        Ok(hide)
+    }
+
+    /// Copy only the entry's plain-text form to the clipboard (no HTML, no image),
+    /// without self-capture. Returns `Ok(true)` when the caller should hide the
+    /// window (`close_on_copy`).
+    pub fn copy_entry_as_plain_text(
+        &mut self,
+        entry_id: u64,
+        hwnd: HWND,
+        monitor: &mut ClipboardMonitor,
+    ) -> Result<bool> {
+        let entry = self
+            .entries
+            .iter()
+            .find(|e| e.id == entry_id)
+            .cloned()
+            .ok_or_else(|| ClipError::Other(format!("entry id {entry_id} not found")))?;
+
+        let text = entry
+            .text
+            .filter(|t| !t.is_empty())
+            .ok_or_else(|| ClipError::Other(format!("entry id {entry_id} has no plain text")))?;
+
+        monitor.mark_own_write();
+        write_plain_text_to_clipboard(hwnd, &text)?;
+
+        let hide = self.config.close_on_copy;
+        if hide {
+            self.on_hide_window();
+        }
+
+        log::info(&format!("copied entry id={entry_id} as plain text"));
         Ok(hide)
     }
 
