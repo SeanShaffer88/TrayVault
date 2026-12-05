@@ -88,7 +88,7 @@ TrayVault deliberately avoids the usual Rust GUI and utility crates. Each layer 
 - Automatic capture of text, rich text, and images while TrayVault is running
 - Searchable history with filter chips (all, text, images, pinned); typing in search filters text only — images stay visible until you type
 - Pin entries so they are kept when the history cap is reached
-- Copy items back to the clipboard — single click, double-click, or right-click menu
+- Copy items back to the clipboard — single click, double-click, or right-click menu; rich-text entries also offer *Copy as plain text* in the right-click menu
 - Optional deduplication and configurable history size
 - Pause capture without quitting
 

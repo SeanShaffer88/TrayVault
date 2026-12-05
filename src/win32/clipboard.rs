@@ -875,6 +875,30 @@ pub fn write_entry_to_clipboard(
     result
 }
 
+/// Write only plain text (`CF_UNICODETEXT`) to the system clipboard, dropping any
+/// rich-text (HTML) or image formats the entry would normally carry.
+pub fn write_plain_text_to_clipboard(hwnd: HWND, text: &str) -> Result<()> {
+    open_clipboard_with_retry(hwnd)?;
+
+    let result = (|| {
+        // SAFETY: clipboard is open.
+        if unsafe { EmptyClipboard() } == 0 {
+            return Err(last_error("EmptyClipboard"));
+        }
+        set_unicode_text(text)
+    })();
+
+    // SAFETY: paired with OpenClipboard.
+    if unsafe { CloseClipboard() } == 0 {
+        log::warn(&format!(
+            "CloseClipboard failed after plain-text copy-back: {}",
+            last_error("CloseClipboard")
+        ));
+    }
+
+    result
+}
+
 fn set_unicode_text(text: &str) -> Result<()> {
     let mut wide: Vec<u16> = text.encode_utf16().collect();
     wide.push(0);

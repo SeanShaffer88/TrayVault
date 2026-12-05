@@ -660,12 +660,14 @@ pub fn draw_context_menu(
     }
 }
 
-/// Labels for the history entry context menu (index 1 toggles pin).
-pub fn context_menu_labels(is_pinned: bool) -> [&'static str; 3] {
-    if is_pinned {
-        ["Copy", "Unpin", "Delete"]
+/// Labels for the history entry context menu (index 1 toggles pin unless the
+/// entry is rich text, in which case index 1 is "Copy as plain text").
+pub fn context_menu_labels(is_pinned: bool, rich_text: bool) -> Vec<&'static str> {
+    let pin = if is_pinned { "Unpin" } else { "Pin" };
+    if rich_text {
+        vec!["Copy", "Copy as plain text", pin, "Delete"]
     } else {
-        ["Copy", "Pin", "Delete"]
+        vec!["Copy", pin, "Delete"]
     }
 }
 
@@ -796,7 +798,7 @@ mod tests {
     #[test]
     fn context_menu_pin_row_hit_matches_draw_layout() {
         let mut cache = GlyphCache::default();
-        let items = context_menu_labels(false);
+        let items = context_menu_labels(false, false);
         let menu_x = 100.0;
         let menu_y = 200.0;
         let pin_y = menu_y + 28.0;
@@ -811,5 +813,13 @@ mod tests {
             ),
             Some(1)
         );
+    }
+
+    #[test]
+    fn context_menu_rich_text_adds_plain_text_row() {
+        let items = context_menu_labels(false, true);
+        assert_eq!(items, ["Copy", "Copy as plain text", "Pin", "Delete"]);
+        let items = context_menu_labels(true, true);
+        assert_eq!(items, ["Copy", "Copy as plain text", "Unpin", "Delete"]);
     }
 }
