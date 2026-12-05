@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Added
 
 - **Copy as plain text** — right-click a rich-text history entry and choose *Copy as plain text* to place only `CF_UNICODETEXT` on the clipboard, without the HTML formatting
+- **Per-monitor DPI awareness (HiDPI)** — the app now runs per-monitor DPI aware v2 (`SetProcessDpiAwarenessContext`), handles `WM_DPICHANGED` so the window keeps its size when moving between monitors, and renders the UI in logical pixels upscaled to the physical display resolution; saved window sizes stay DPI-independent
+- **Self-install** — running `trayvault.exe` (no setup package) installs by default: it copies itself to `%LOCALAPPDATA%\Programs\TrayVault\`, creates a Desktop shortcut, and launches the installed copy; the installed copy runs the app normally (`--install` forces an install/refresh)
+- **Tray menu** — new *Show in taskbar* checkable item that toggles the taskbar button while the main window is visible (persisted to `config.toml`)
 
 _Planned for 0.2.0: winget manifest and remaining polish. See [roadmap.md](roadmap.md)._
 
