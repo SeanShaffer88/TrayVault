@@ -2,27 +2,13 @@
 
 Search and reuse clipboard history from the Windows tray. This fork stores history on your computer.
 
+**On this page:** [Start here](#start-here) · [Screenshots](#screenshots) · [Guide](#help-and-reference) · [Changelog](CHANGELOG.md)
+
+## Start here
+
 Choose the Windows installer or portable ZIP. Clipboard history may contain sensitive text. Review what it saves before leaving it running.
 
 [Downloads](https://github.com/SeanShaffer88/TrayVault/releases)
-
-<details>
-<summary>Full guide and reference</summary>
-
-TrayVault is a clipboard history manager for Windows. It keeps a local history of text, rich text, and images, and lets you search, pin, and paste items back from a small custom UI.
-
-The app runs in the background, opens from a global hotkey or the system tray, and stores everything under your user profile. No cloud sync, no accounts.
-
-<p align="center">
-  <a href="assets/screenshot.png">
-    <img src="assets/screenshot-thumb.png" alt="TrayVault main window — searchable clipboard history with text, rich text, and image entries" width="480">
-  </a>
-</p>
-<p align="center"><sub>Click the screenshot to open the full-size image.</sub></p>
-
-Most clipboard tools ship a web view or a pile of frameworks. TrayVault is the opposite: a single native binary in Rust with **zero third-party crates** — only the Rust standard library and the Windows API. Windowing, UI, storage, hashing, and config are implemented in-tree instead of pulling in framework and utility crates.
-
-The codebase is **100% AI-generated** (Rust, docs, and config), built with the same [AI-assisted workflow](https://github.com/OlaProeis/Ferrite/blob/master/docs/ai-workflow/ai-development-workflow.md) used for [Ferrite](https://github.com/OlaProeis/Ferrite). Human work is product direction, testing, and orchestration — not line-by-line coding.
 
 ## Download
 
@@ -62,6 +48,30 @@ Choose **Custom** during setup to change optional features before installing:
 - **Start Menu shortcut** — optional shortcut to launch TrayVault
 
 A typical install includes the app, autostart, and shortcut by default. You can turn autostart off in Custom setup or later in Settings.
+
+## Screenshots
+
+![TrayVault clipboard history window](assets/screenshot.png)
+
+## Help and reference
+
+<details>
+<summary>Usage and troubleshooting</summary>
+
+TrayVault is a clipboard history manager for Windows. It keeps a local history of text, rich text, and images, and lets you search, pin, and paste items back from a small custom UI.
+
+The app runs in the background, opens from a global hotkey or the system tray, and stores everything under your user profile. No cloud sync, no accounts.
+
+<p align="center">
+  <a href="assets/screenshot.png">
+    <img src="assets/screenshot-thumb.png" alt="TrayVault main window — searchable clipboard history with text, rich text, and image entries" width="480">
+  </a>
+</p>
+<p align="center"><sub>Click the screenshot to open the full-size image.</sub></p>
+
+Most clipboard tools ship a web view or a pile of frameworks. TrayVault is the opposite: a single native binary in Rust with **zero third-party crates** — only the Rust standard library and the Windows API. Windowing, UI, storage, hashing, and config are implemented in-tree instead of pulling in framework and utility crates.
+
+The codebase is **100% AI-generated** (Rust, docs, and config), built with the same [AI-assisted workflow](https://github.com/OlaProeis/Ferrite/blob/master/docs/ai-workflow/ai-development-workflow.md) used for [Ferrite](https://github.com/OlaProeis/Ferrite). Human work is product direction, testing, and orchestration — not line-by-line coding.
 
 ## Why TrayVault
 
@@ -136,27 +146,6 @@ TrayVault deliberately avoids the usual Rust GUI and utility crates. Each layer 
 - Image thumbnails and previews load from cache instead of re-reading disk every frame; downscale uses bilinear filtering (same output size as before, smoother edges)
 - Images move to disk after capture so memory stays bounded during long sessions
 
-## Build from source
-
-Requires [Rust](https://www.rust-lang.org/) 1.85 or newer with the `x86_64-pc-windows-msvc` target. TrayVault does not support macOS or Linux.
-
-From the repository root:
-
-```powershell
-cargo build --release
-```
-
-The release binary is `target\release\trayvault.exe`.
-
-For development checks:
-
-```powershell
-cargo build
-cargo test
-cargo clippy --all-targets -- -D warnings
-cargo fmt --check
-```
-
 ## Run
 
 ```powershell
@@ -182,5 +171,31 @@ Settings live in `%LOCALAPPDATA%\TrayVault\config.toml`. History and image blobs
 TrayVault is [MIT licensed](LICENSE).
 
 The bundled UI font **Roboto Regular** (`assets/Roboto-Regular.ttf`) is copyright The Roboto Project Authors and licensed under the **Apache License 2.0**. See [NOTICES.md](NOTICES.md) and [assets/Roboto-LICENSE.txt](assets/Roboto-LICENSE.txt).
+
+</details>
+
+<details>
+<summary>Build, tests and automation</summary>
+
+## Build from source
+
+Requires [Rust](https://www.rust-lang.org/) 1.85 or newer with the `x86_64-pc-windows-msvc` target. TrayVault does not support macOS or Linux.
+
+From the repository root:
+
+```powershell
+cargo build --release
+```
+
+The release binary is `target\release\trayvault.exe`.
+
+For development checks:
+
+```powershell
+cargo build
+cargo test
+cargo clippy --all-targets -- -D warnings
+cargo fmt --check
+```
 
 </details>
