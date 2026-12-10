@@ -1,5 +1,14 @@
 # TrayVault
 
+Search and reuse clipboard history from the Windows tray. This fork stores history on your computer.
+
+Choose the Windows installer or portable ZIP. Clipboard history may contain sensitive text. Review what it saves before leaving it running.
+
+[Downloads](https://github.com/SeanShaffer88/TrayVault/releases)
+
+<details>
+<summary>Full guide and reference</summary>
+
 TrayVault is a clipboard history manager for Windows. It keeps a local history of text, rich text, and images, and lets you search, pin, and paste items back from a small custom UI.
 
 The app runs in the background, opens from a global hotkey or the system tray, and stores everything under your user profile. No cloud sync, no accounts.
@@ -173,3 +182,5 @@ Settings live in `%LOCALAPPDATA%\TrayVault\config.toml`. History and image blobs
 TrayVault is [MIT licensed](LICENSE).
 
 The bundled UI font **Roboto Regular** (`assets/Roboto-Regular.ttf`) is copyright The Roboto Project Authors and licensed under the **Apache License 2.0**. See [NOTICES.md](NOTICES.md) and [assets/Roboto-LICENSE.txt](assets/Roboto-LICENSE.txt).
+
+</details>
