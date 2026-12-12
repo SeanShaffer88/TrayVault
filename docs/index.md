@@ -8,7 +8,7 @@
 
 ## Core Context
 - `ai-context.md` - Core project architecture, rules, conventions, search bar, bilinear image thumbnails, history card hover/hit-test, title-bar drag, borderless DWM frame handling, and taskbar visibility (`show_in_taskbar`).
-- `../roadmap.md` - Release roadmap (0.1.1, 0.2.0, deferred items); complements `CHANGELOG.md`.
+- `../ROADMAP.md` - Release roadmap (0.1.1, 0.2.0, deferred items); complements `CHANGELOG.md`.
 
 ## Technical Docs
 - `technical/win32-ffi.md` - Hand-declared Win32 FFI surface, ABI conventions, safe-wrapper pattern, and layout APIs (`GetWindowRect`, `GetSystemMetrics`, `IsIconic`).
